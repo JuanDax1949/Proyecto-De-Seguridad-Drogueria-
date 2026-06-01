@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Droguería Balmoral</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink:    #0f1f17; --green:  #155e34; --green2: #1d7a45;
+      --lime:   #a8e063; --cream:  #f5f2eb; --card:   #ffffff;
+      --border: #d6e4dc; --red:    #b83232; --gray:   #6b7c74;
+      --amber:  #d97706;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Outfit', sans-serif; background: var(--cream); color: var(--ink); min-height: 100vh; }
+    .serif { font-family: 'Playfair Display', serif; }
+
+    /* ── Pages ── */
+    .page { display: none !important; }
+    .page.active { display: flex !important; }
+    #page-login  { min-height: 100vh; }
+    #page-qr, #page-2fa { min-height: 100vh; align-items: center; justify-content: center; background: var(--cream); }
+    #page-inventario { min-height: 100vh; }
+
+    /* ══ LOGIN ══ */
+    .login-left {
+      flex: 1; background: var(--ink);
+      display: flex; flex-direction: column; justify-content: center;
+      align-items: flex-start; padding: 4rem; position: relative; overflow: hidden;
+    }
+    .login-left::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 20% 80%, rgba(29,122,69,.45) 0%, transparent 60%),
+                  radial-gradient(ellipse at 80% 10%, rgba(168,224,99,.07) 0%, transparent 50%);
+    }
+    .lc { position: relative; z-index: 1; }
+    .login-pill {
+      display: inline-flex; align-items: center; gap: .45rem;
+      background: rgba(168,224,99,.13); border: 1px solid rgba(168,224,99,.28);
+      color: var(--lime); font-size: .7rem; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; padding: .3rem .85rem; border-radius: 9999px; margin-bottom: 2rem;
+    }
+    .login-left h1 { color: #fff; font-family: 'Playfair Display', serif; font-size: 3rem; line-height: 1.1; margin-bottom: 1rem; }
+    .login-left p  { color: rgba(255,255,255,.48); font-size: .92rem; line-height: 1.75; max-width: 360px; }
+    .deco-chips    { margin-top: 2.5rem; display: flex; gap: .8rem; flex-wrap: wrap; }
+    .deco-chip     { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09); color: rgba(255,255,255,.4); font-size: .72rem; padding: .35rem .85rem; border-radius: .4rem; }
+
+    .login-right { width: 460px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; padding: 3rem; background: var(--cream); }
+    .login-card  { background: var(--card); border: 1px solid var(--border); border-radius: 1.1rem; padding: 2.5rem; box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+    .login-card h2 { font-family: 'Playfair Display', serif; font-size: 1.6rem; margin-bottom: .3rem; }
+    .login-sub     { color: var(--gray); font-size: .84rem; margin-bottom: 2rem; }
+
+    /* ── Forms ── */
+    .fg       { margin-bottom: 1.1rem; }
+    .fg label { display: block; font-size: .73rem; font-weight: 600; color: var(--gray); margin-bottom: .4rem; letter-spacing: .05em; text-transform: uppercase; }
+    .fg input, .fg textarea, .fg select {
+      width: 100%; padding: .68rem 1rem; border: 1.5px solid var(--border);
+      border-radius: .6rem; font-size: .9rem; font-family: 'Outfit', sans-serif;
+      outline: none; background: #fff; transition: border-color .15s;
+    }
+    .fg input:focus, .fg textarea:focus, .fg select:focus { border-color: var(--green2); }
+    .fg-row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+
+    /* ── Buttons ── */
+    .btn {
+      cursor: pointer; border: none; border-radius: .6rem;
+      padding: .68rem 1.35rem; font-weight: 600; font-size: .86rem;
+      font-family: 'Outfit', sans-serif;
+      transition: opacity .15s, transform .1s;
+      display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+    }
+    .btn:hover   { opacity: .86; }
+    .btn:active  { transform: scale(.97); }
+    .btn-primary { background: var(--green); color: #fff; }
+    .btn-danger  { background: #fee2e2; color: var(--red); }
+    .btn-ghost   { background: #f0f4f1; color: var(--ink); }
+    .btn-full    { width: 100%; }
+    .btn-sm      { padding: .38rem .85rem; font-size: .78rem; }
+
+    /* ── Error / alert boxes ── */
+    .err-box { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: .55rem; padding: .65rem 1rem; font-size: .84rem; margin-bottom: 1rem; display: none; }
+    .info-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: .55rem; padding: .65rem 1rem; font-size: .84rem; margin-bottom: 1rem; }
+
+    /* ══ QR / 2FA cards ══ */
+    .auth-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 1.2rem;
+      padding: 2.5rem; width: 100%; max-width: 480px;
+      box-shadow: 0 8px 40px rgba(0,0,0,.1); text-align: center;
+    }
+    .step-badge { display: inline-flex; align-items: center; gap: .4rem; background: #ecfdf5; color: #065f46; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: .3rem .8rem; border-radius: 9999px; margin-bottom: 1.2rem; }
+    .auth-card h2   { font-family: 'Playfair Display', serif; font-size: 1.55rem; margin-bottom: .5rem; }
+    .auth-card .desc { color: var(--gray); font-size: .87rem; line-height: 1.65; margin-bottom: 1.5rem; }
+    .qr-box { background: #f8faf9; border: 2px dashed var(--border); border-radius: .9rem; padding: 1.4rem; margin-bottom: 1.5rem; }
+    #qr-img { width: 200px; height: 200px; border-radius: .5rem; margin: 0 auto .75rem; display: block; }
+    .secret-box { background: #e5f0e8; border-radius: .45rem; padding: .45rem .85rem; font-size: .7rem; color: var(--green); word-break: break-all; margin-top: .5rem; }
+    .token-big { font-family: 'Playfair Display', serif; font-size: 2rem; letter-spacing: .35em; border: 2px solid var(--border); border-radius: .7rem; padding: .6rem 1rem; text-align: center; width: 100%; outline: none; transition: border-color .2s; background: #fff; }
+    .token-big:focus { border-color: var(--green2); }
+
+    /* ══ INVENTARIO ══ */
+    #sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0; width: 252px;
+      background: var(--ink); display: flex; flex-direction: column;
+      padding: 1.8rem 1.4rem; z-index: 10;
+    }
+    .sb-logo { border-bottom: 1px solid rgba(255,255,255,.1); padding-bottom: 1.3rem; margin-bottom: 1.3rem; }
+    .sb-logo h1 { color: #fff; font-family: 'Playfair Display', serif; font-size: 1.2rem; line-height: 1.2; }
+    .sb-logo p  { color: var(--lime); font-size: .67rem; letter-spacing: .08em; text-transform: uppercase; margin-top: .28rem; }
+
+    .nav-item { display: flex; align-items: center; gap: .65rem; padding: .58rem .85rem; border-radius: .55rem; color: rgba(255,255,255,.52); font-size: .84rem; font-weight: 500; cursor: pointer; transition: background .14s, color .14s; margin-bottom: .2rem; border: none; background: transparent; width: 100%; text-align: left; }
+    .nav-item:hover   { background: rgba(255,255,255,.07); color: #fff; }
+    .nav-item.active  { background: rgba(255,255,255,.1); color: #fff; }
+    .nav-item .icon   { width: 28px; height: 28px; background: rgba(255,255,255,.07); border-radius: .38rem; display: flex; align-items: center; justify-content: center; font-size: .9rem; flex-shrink: 0; }
+    .nav-item.active .icon { background: var(--green2); }
+
+    .sb-bottom  { margin-top: auto; border-top: 1px solid rgba(255,255,255,.1); padding-top: 1.1rem; }
+    .user-chip  { display: flex; align-items: center; gap: .65rem; padding: .6rem .85rem; border-radius: .55rem; background: rgba(255,255,255,.06); margin-bottom: .7rem; }
+    .u-avatar   { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .82rem; color: #fff; flex-shrink: 0; }
+    .u-admin    { background: var(--green2); }
+    .u-user     { background: #5b6af0; }
+    .u-name     { color: #fff; font-size: .82rem; font-weight: 600; }
+    .u-role     { color: rgba(255,255,255,.38); font-size: .68rem; }
+    .role-badge { display: inline-block; font-size: .65rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: .15rem .55rem; border-radius: 9999px; }
+    .rb-admin   { background: rgba(168,224,99,.15); color: var(--lime); }
+    .rb-user    { background: rgba(91,106,240,.2); color: #a5b4fc; }
+
+    #main { margin-left: 252px; padding: 2rem 2.4rem; flex: 1; }
+    #topbar { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.8rem; gap: 1rem; flex-wrap: wrap; }
+    .page-title { font-family: 'Playfair Display', serif; font-size: 1.75rem; }
+
+    /* ── Buscador y filtros ── */
+    .search-bar { display: flex; gap: .75rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .search-bar input, .search-bar select {
+      padding: .6rem 1rem; border: 1.5px solid var(--border); border-radius: .6rem;
+      font-size: .88rem; font-family: 'Outfit', sans-serif; outline: none; background: #fff; transition: border-color .15s;
+    }
+    .search-bar input  { flex: 1; min-width: 200px; }
+    .search-bar input:focus, .search-bar select:focus { border-color: var(--green2); }
+
+    /* ── Stats ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px,1fr)); gap: .9rem; margin-bottom: 1.6rem; }
+    .stat-card  { background: var(--card); border: 1px solid var(--border); border-radius: .85rem; padding: 1.1rem 1.3rem; position: relative; overflow: hidden; }
+    .stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--green2); }
+    .stat-label { font-size: .7rem; color: var(--gray); font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+    .stat-value { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 700; color: var(--ink); margin-top: .18rem; }
+
+    /* ── Table ── */
+    .table-wrap   { background: var(--card); border: 1px solid var(--border); border-radius: .85rem; overflow: hidden; }
+    .table-header { display: flex; align-items: center; justify-content: space-between; padding: 1.1rem 1.4rem; border-bottom: 1px solid var(--border); }
+    table         { width: 100%; border-collapse: collapse; }
+    thead th      { background: #f8faf9; padding: .7rem 1.1rem; text-align: left; font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gray); border-bottom: 1px solid var(--border); }
+    tbody td      { padding: .82rem 1.1rem; border-bottom: 1px solid #f0f4f1; font-size: .87rem; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #f5fbf7; }
+    .cat-badge    { display: inline-block; background: #ecfdf5; color: #065f46; font-size: .68rem; font-weight: 600; padding: .18rem .62rem; border-radius: 9999px; }
+    .stock-low    { color: var(--red); font-weight: 700; }
+    .stock-ok     { color: var(--green2); font-weight: 600; }
+    .actions-disabled { opacity: .35; pointer-events: none; }
+
+    /* ── Modal ── */
+    .overlay  { position: fixed; inset: 0; z-index: 50; background: rgba(15,31,23,.6); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+    .overlay.hidden { display: none !important; }
+    .modal    { background: var(--card); border-radius: 1.1rem; padding: 2rem; width: 100%; max-width: 450px; box-shadow: 0 32px 80px rgba(0,0,0,.22); animation: popIn .2s ease; }
+    @keyframes popIn { from { opacity:0; transform: scale(.95) translateY(8px); } to { opacity:1; transform: none; } }
+    .modal h2  { font-family: 'Playfair Display', serif; font-size: 1.4rem; margin-bottom: .25rem; }
+    .modal .sub { color: var(--gray); font-size: .82rem; margin-bottom: 1.3rem; }
+
+    /* ── Toast ── */
+    #toast { position: fixed; bottom: 1.8rem; right: 1.8rem; z-index: 200; padding: .78rem 1.3rem; border-radius: .75rem; font-weight: 600; font-size: .84rem; color: #fff; opacity: 0; transform: translateY(10px); transition: all .28s; pointer-events: none; max-width: 340px; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
+    #toast.show { opacity: 1; transform: none; }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: #c8d8cc; border-radius: 9999px; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════ PÁGINA: LOGIN ══════════════ -->
+<div id="page-login" class="page active" style="display:flex!important;">
+  <div class="login-left">
+    <div class="lc">
+      <div class="login-pill">🔒 Acceso restringido · TOTP RFC 6238</div>
+      <h1>Droguería<br><em>Balmoral</em></h1>
+      <p>Sistema de gestión de inventario con autenticación multifactor. El acceso de administrador requiere contraseña y segundo factor.</p>
+      <div class="deco-chips">
+        <span class="deco-chip">Node.js + MariaDB</span>
+        <span class="deco-chip">bcrypt</span>
+        <span class="deco-chip">TOTP · RFC 6238</span>
+        <span class="deco-chip">Docker</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-right">
+    <div class="login-card">
+      <h2>Iniciar sesión</h2>
+      <p class="login-sub">Ingrese sus credenciales</p>
+
+      <div class="info-box" style="font-size:.78rem;">
+        👤 <strong>Admin:</strong> admin / admin123 &nbsp;·&nbsp;
+        🔐 Requiere 2FA<br>
+        👁 <strong>Usuario:</strong> usuario / user123 &nbsp;·&nbsp;
+        📋 Solo lectura
+      </div>
+
+      <div id="login-error" class="err-box"></div>
+
+      <div class="fg">
+        <label>Usuario</label>
+        <input id="inp-usuario" type="text" placeholder="admin" autocomplete="username" />
+      </div>
+      <div class="fg">
+        <label>Contraseña</label>
+        <input id="inp-pass" type="password" placeholder="••••••••"
+               onkeydown="if(event.key==='Enter') hacerLogin()" />
+      </div>
+
+      <button class="btn btn-primary btn-full" style="margin-top:.3rem;" onclick="hacerLogin()">
+        Ingresar →
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ PÁGINA: SETUP QR ══════════════ -->
+<div id="page-qr" class="page">
+  <div class="auth-card">
+    <div class="step-badge">⚙ Paso 2 · Configurar autenticador</div>
+    <h2>Configure su 2FA</h2>
+    <p class="desc">Escanee el QR con <strong>Google Authenticator</strong> o <strong>Authy</strong>. Solo necesita hacerlo una vez.</p>
+
+    <div class="qr-box">
+      <img id="qr-img" alt="QR" />
+      <p style="font-size:.7rem;color:var(--gray);margin-bottom:.3rem;">Clave manual:</p>
+      <div class="secret-box" id="secreto-manual"></div>
+    </div>
+
+    <div class="fg" style="text-align:left;">
+      <label>Token de 6 dígitos</label>
+      <input id="token-setup" class="token-big" type="text" maxlength="6"
+             inputmode="numeric" placeholder="· · · · · ·"
+             onkeydown="if(event.key==='Enter') verificarSetup()" />
+    </div>
+
+    <div id="qr-error" class="err-box"></div>
+    <button class="btn btn-primary btn-full" onclick="verificarSetup()">Verificar y entrar →</button>
+  </div>
+</div>
+
+<!-- ══════════════ PÁGINA: TOKEN 2FA ══════════════ -->
+<div id="page-2fa" class="page">
+  <div class="auth-card">
+    <div class="step-badge">🔐 Paso 2 · Segundo factor</div>
+    <h2>Verificación 2FA</h2>
+    <p class="desc">Abra su app autenticadora e ingrese el código de 6 dígitos para <em>Drogueria Balmoral</em>.</p>
+
+    <div class="fg">
+      <label>Token actual</label>
+      <input id="token-2fa" class="token-big" type="text" maxlength="6"
+             inputmode="numeric" placeholder="· · · · · ·"
+             onkeydown="if(event.key==='Enter') verificar2FA()" />
+    </div>
+
+    <div id="totp-error" class="err-box"></div>
+    <button class="btn btn-primary btn-full" onclick="verificar2FA()">Entrar al sistema →</button>
+    <button class="btn btn-ghost btn-full" style="margin-top:.6rem;" onclick="volverLogin()">← Volver</button>
+  </div>
+</div>
+
+<!-- ══════════════ PÁGINA: INVENTARIO ══════════════ -->
+<div id="page-inventario" class="page" style="display:none!important;">
+
+  <aside id="sidebar">
+    <div class="sb-logo">
+      <h1>Droguería<br>Balmoral</h1>
+      <p>Sistema de Inventario</p>
+    </div>
+
+    <button class="nav-item active">
+      <span class="icon">💊</span> Medicamentos
+    </button>
+
+    <div class="sb-bottom">
+      <div class="user-chip">
+        <div class="u-avatar" id="sb-avatar">A</div>
+        <div>
+          <div class="u-name" id="sb-nombre">—</div>
+          <div class="u-role">
+            <span class="role-badge" id="sb-role-badge">—</span>
+            <span id="sb-mfa-tag" style="font-size:.65rem;color:rgba(255,255,255,.35);margin-left:.3rem;"></span>
+          </div>
+        </div>
+      </div>
+      <button class="nav-item" onclick="cerrarSesion()" style="color:rgba(255,100,100,.65);">
+        <span class="icon">🚪</span> Cerrar sesión
+      </button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="topbar">
+      <div>
+        <h2 class="page-title">Inventario</h2>
+        <p style="color:var(--gray);font-size:.82rem;margin-top:.15rem;">Droguería Balmoral · Gestión de medicamentos</p>
+      </div>
+      <!-- Solo admin ve el botón -->
+      <button id="btn-nuevo" class="btn btn-primary" onclick="abrirModal()" style="display:none;">
+        + Nuevo medicamento
+      </button>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Total productos</div><div class="stat-value" id="stat-total">—</div></div>
+      <div class="stat-card"><div class="stat-label">Stock bajo (&lt;50)</div><div class="stat-value" id="stat-low" style="color:var(--red)">—</div></div>
+      <div class="stat-card"><div class="stat-label">Categorías</div><div class="stat-value" id="stat-cats">—</div></div>
+      <div class="stat-card"><div class="stat-label">Valor inventario</div><div class="stat-value" id="stat-valor" style="font-size:1.2rem">—</div></div>
+    </div>
+
+    <!-- Buscador -->
+    <div class="search-bar">
+      <input id="inp-buscar" type="text" placeholder="🔍  Buscar medicamento…" oninput="buscar()" />
+      <select id="sel-categoria" onchange="buscar()">
+        <option value="">Todas las categorías</option>
+      </select>
+      <button class="btn btn-ghost" onclick="limpiarBusqueda()">✕ Limpiar</button>
+    </div>
+
+    <!-- Tabla -->
+    <div class="table-wrap">
+      <div class="table-header">
+        <h3 class="serif" style="font-size:1.05rem;">Medicamentos registrados</h3>
+        <span id="total-badge" style="font-size:.78rem;color:var(--gray);"></span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Nombre</th><th>Categoría</th>
+              <th>Precio</th><th>Stock</th><th id="th-acciones">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ══ MODAL: MEDICAMENTO ══ -->
+<div id="modal-med" class="overlay hidden">
+  <div class="modal">
+    <h2 id="modal-titulo">Nuevo Medicamento</h2>
+    <p class="sub" id="modal-sub">Complete los datos</p>
+    <input type="hidden" id="med-id" />
+    <div class="fg"><label>Nombre *</label><input id="med-nombre" type="text" placeholder="Ej: Acetaminofén 500mg x 10" /></div>
+    <div class="fg"><label>Descripción</label><textarea id="med-desc" rows="2" style="resize:none;" placeholder="Breve descripción…"></textarea></div>
+    <div class="fg-row">
+      <div class="fg"><label>Precio (COP) *</label><input id="med-precio" type="number" min="0" step="100" /></div>
+      <div class="fg"><label>Stock</label><input id="med-stock" type="number" min="0" /></div>
+    </div>
+    <div class="fg"><label>Categoría</label><input id="med-cat" type="text" placeholder="Ej: Analgésicos" /></div>
+    <div style="display:flex;gap:.7rem;margin-top:1.1rem;">
+      <button class="btn btn-primary" style="flex:1;" onclick="guardarMedicamento()">Guardar</button>
+      <button class="btn btn-ghost" onclick="cerrarModal('modal-med')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TOAST ══ -->
+<div id="toast"></div>
+
+<script>
+  const API = 'http://localhost:3000/api';
+  let sessionToken = localStorage.getItem('balmoral_token') || '';
+  let rolActual    = '';
+  let buscarTimer  = null;
+
+  // ── Páginas ─────────────────────────────────────────────
+  function mostrar(id) {
+    document.querySelectorAll('.page').forEach(p => {
+      p.classList.remove('active');
+      p.style.display = 'none';
+    });
+    const el = document.getElementById(id);
+    el.classList.add('active');
+    el.style.display = id === 'page-inventario' ? 'flex' : 'flex';
+    if (id === 'page-login') el.style.display = 'flex';
+    if (id === 'page-qr' || id === 'page-2fa') el.style.display = 'flex';
+    if (id === 'page-inventario') el.style.display = 'flex';
+  }
+
+  // ── Init ────────────────────────────────────────────────
+  (async () => {
+    if (sessionToken) {
+      try {
+        const r = await fetch(`${API}/auth/me`, { headers: { 'x-session-token': sessionToken } });
+        if (r.ok) {
+          const d = await r.json();
+          rolActual = d.rol;
+          configurarUIRol(d.rol, d.nombre);
+          mostrar('page-inventario');
+          cargarCategorias();
+          cargarMedicamentos();
+          return;
+        }
+      } catch {}
+      localStorage.removeItem('balmoral_token');
+      sessionToken = '';
+    }
+    mostrar('page-login');
+  })();
+
+  // ── Login ────────────────────────────────────────────────
+  async function hacerLogin() {
+    const usuario    = document.getElementById('inp-usuario').value.trim();
+    const contrasena = document.getElementById('inp-pass').value;
+    const err        = document.getElementById('login-error');
+    err.style.display = 'none';
+
+    if (!usuario || !contrasena) {
+      err.textContent = 'Complete usuario y contraseña.';
+      err.style.display = 'block'; return;
+    }
+
+    try {
+      const r = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usuario, contrasena }),
+      });
+      const d = await r.json();
+
+      if (!r.ok) { err.textContent = d.error; err.style.display = 'block'; return; }
+
+      sessionToken = d.sessionToken;
+      localStorage.setItem('balmoral_token', sessionToken);
+
+      if (d.paso === 'setup_2fa') {
+        await generarQR();
+        mostrar('page-qr');
+      } else if (d.paso === 'verificar_2fa') {
+        mostrar('page-2fa');
+        setTimeout(() => document.getElementById('token-2fa').focus(), 80);
+      } else {
+        // usuario normal — acceso directo
+        rolActual = d.rol;
+        configurarUIRol(d.rol, d.nombre);
+        mostrar('page-inventario');
+        cargarCategorias();
+        cargarMedicamentos();
+      }
+    } catch {
+      err.textContent = 'Error de conexión con el servidor.';
+      err.style.display = 'block';
+    }
+  }
+
+  // ── Setup QR ─────────────────────────────────────────────
+  async function generarQR() {
+    const r = await fetch(`${API}/auth/2fa/setup`, { headers: { 'x-session-token': sessionToken } });
+    const d = await r.json();
+    document.getElementById('qr-img').src = d.qrDataUrl;
+    document.getElementById('secreto-manual').textContent = d.secret;
+  }
+
+  async function verificarSetup() {
+    const token = document.getElementById('token-setup').value.trim();
+    const err   = document.getElementById('qr-error');
+    err.style.display = 'none';
+
+    if (!/^\d{6}$/.test(token)) { err.textContent = 'Ingrese 6 dígitos.'; err.style.display = 'block'; return; }
+
+    try {
+      const r = await fetch(`${API}/auth/2fa/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-session-token': sessionToken },
+        body: JSON.stringify({ token }),
+      });
+      const d = await r.json();
+      if (!r.ok) { err.textContent = d.error; err.style.display = 'block'; return; }
+
+      rolActual = d.rol;
+      configurarUIRol(d.rol, d.nombre);
+      mostrar('page-inventario');
+      cargarCategorias();
+      cargarMedicamentos();
+      toast('🎉 2FA configurado. Bienvenido.', '#155e34');
+    } catch { err.textContent = 'Error de conexión.'; err.style.display = 'block'; }
+  }
+
+  // ── Verificar 2FA (login normal) ─────────────────────────
+  async function verificar2FA() {
+    const token = document.getElementById('token-2fa').value.trim();
+    const err   = document.getElementById('totp-error');
+    err.style.display = 'none';
+
+    if (!/^\d{6}$/.test(token)) { err.textContent = 'Ingrese 6 dígitos.'; err.style.display = 'block'; return; }
+
+    try {
+      const r = await fetch(`${API}/auth/2fa/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-session-token': sessionToken },
+        body: JSON.stringify({ token }),
+      });
+      const d = await r.json();
+      if (!r.ok) { err.textContent = d.error; err.style.display = 'block'; return; }
+
+      rolActual = d.rol;
+      configurarUIRol(d.rol, d.nombre);
+      mostrar('page-inventario');
+      cargarCategorias();
+      cargarMedicamentos();
+      toast('✔ Bienvenido, Administrador.', '#155e34');
+    } catch { err.textContent = 'Error de conexión.'; err.style.display = 'block'; }
+  }
+
+  function volverLogin() {
+    sessionToken = ''; localStorage.removeItem('balmoral_token');
+    document.getElementById('inp-pass').value = '';
+    document.getElementById('login-error').style.display = 'none';
+    mostrar('page-login');
+  }
+
+  // ── UI según rol ─────────────────────────────────────────
+  function configurarUIRol(rol, nombre) {
+    const avatar  = document.getElementById('sb-avatar');
+    const sbNombre = document.getElementById('sb-nombre');
+    const badge   = document.getElementById('sb-role-badge');
+    const mfaTag  = document.getElementById('sb-mfa-tag');
+    const btnNuevo = document.getElementById('btn-nuevo');
+    const thAcc   = document.getElementById('th-acciones');
+
+    sbNombre.textContent = nombre || rol;
+
+    if (rol === 'admin') {
+      avatar.className    = 'u-avatar u-admin';
+      avatar.textContent  = 'A';
+      badge.className     = 'role-badge rb-admin';
+      badge.textContent   = 'Admin';
+      mfaTag.textContent  = '· 2FA ✔';
+      btnNuevo.style.display = '';
+      thAcc.style.display = '';
+    } else {
+      avatar.className    = 'u-avatar u-user';
+      avatar.textContent  = 'U';
+      badge.className     = 'role-badge rb-user';
+      badge.textContent   = 'Solo lectura';
+      mfaTag.textContent  = '';
+      btnNuevo.style.display = 'none';
+      thAcc.style.display = 'none';
+    }
+  }
+
+  async function cerrarSesion() {
+    try { await fetch(`${API}/auth/logout`, { method:'POST', headers:{'x-session-token':sessionToken} }); } catch {}
+    sessionToken = ''; rolActual = '';
+    localStorage.removeItem('balmoral_token');
+    document.getElementById('inp-pass').value = '';
+    document.getElementById('login-error').style.display = 'none';
+    mostrar('page-login');
+    toast('Sesión cerrada.', '#155e34');
+  }
+
+  // ── Categorías ───────────────────────────────────────────
+  async function cargarCategorias() {
+    try {
+      const r    = await fetch(`${API}/medicamentos/categorias`, { headers:{'x-session-token':sessionToken} });
+      const cats = await r.json();
+      const sel  = document.getElementById('sel-categoria');
+      sel.innerHTML = '<option value="">Todas las categorías</option>';
+      cats.forEach(c => {
+        const o = document.createElement('option');
+        o.value = c; o.textContent = c;
+        sel.appendChild(o);
+      });
+    } catch {}
+  }
+
+  // ── Búsqueda con debounce ────────────────────────────────
+  function buscar() {
+    clearTimeout(buscarTimer);
+    buscarTimer = setTimeout(cargarMedicamentos, 280);
+  }
+
+  function limpiarBusqueda() {
+    document.getElementById('inp-buscar').value = '';
+    document.getElementById('sel-categoria').value = '';
+    cargarMedicamentos();
+  }
+
+  // ── Cargar medicamentos ──────────────────────────────────
+  async function cargarMedicamentos() {
+    const q    = document.getElementById('inp-buscar')?.value.trim()   || '';
+    const cat  = document.getElementById('sel-categoria')?.value       || '';
+    const params = new URLSearchParams();
+    if (q)   params.set('q', q);
+    if (cat) params.set('categoria', cat);
+
+    try {
+      const r = await fetch(`${API}/medicamentos?${params}`, { headers:{'x-session-token':sessionToken} });
+      if (r.status === 401) { volverLogin(); return; }
+      const data = await r.json();
+      const tbody = document.getElementById('tbody');
+
+      document.getElementById('stat-total').textContent = data.length;
+      document.getElementById('stat-low').textContent   = data.filter(m => m.stock < 50).length;
+      document.getElementById('stat-cats').textContent  = new Set(data.map(m=>m.categoria).filter(Boolean)).size;
+      const valor = data.reduce((a,m) => a + Number(m.precio)*Number(m.stock), 0);
+      document.getElementById('stat-valor').textContent = '$' + Math.round(valor/1000) + 'K';
+      document.getElementById('total-badge').textContent = `${data.length} resultado(s)`;
+
+      if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2.5rem;color:var(--gray);">
+          ${q || cat ? '🔍 Sin resultados para esta búsqueda.' : 'Sin medicamentos registrados.'}</td></tr>`;
+        return;
+      }
+
+      const esAdmin = rolActual === 'admin';
+      tbody.innerHTML = data.map(m => `
+        <tr>
+          <td style="color:var(--gray);font-size:.76rem;">${m.id}</td>
+          <td style="font-weight:500;">${esc(m.nombre)}</td>
+          <td><span class="cat-badge">${esc(m.categoria||'—')}</span></td>
+          <td>$${Number(m.precio).toLocaleString('es-CO')}</td>
+          <td class="${m.stock<50?'stock-low':'stock-ok'}">${m.stock}</td>
+          ${esAdmin ? `
+          <td style="display:flex;gap:.4rem;">
+            <button class="btn btn-ghost btn-sm" onclick="editarMedicamento(${m.id})">✏ Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="eliminarMedicamento(${m.id})">🗑</button>
+          </td>` : '<td style="color:var(--gray);font-size:.75rem;">—</td>'}
+        </tr>`).join('');
+    } catch(e) { console.error(e); }
+  }
+
+  // ── CRUD ─────────────────────────────────────────────────
+  function abrirModal(id) {
+    document.getElementById('modal-titulo').textContent = id ? 'Editar Medicamento' : 'Nuevo Medicamento';
+    document.getElementById('modal-sub').textContent    = id ? 'Modifique los datos' : 'Complete los datos';
+    if (!id) ['med-id','med-nombre','med-desc','med-precio','med-stock','med-cat'].forEach(i => document.getElementById(i).value='');
+    document.getElementById('modal-med').classList.remove('hidden');
+  }
+
+  async function editarMedicamento(id) {
+    const r = await fetch(`${API}/medicamentos/${id}`, {headers:{'x-session-token':sessionToken}});
+    const m = await r.json();
+    document.getElementById('med-id').value     = m.id;
+    document.getElementById('med-nombre').value = m.nombre;
+    document.getElementById('med-desc').value   = m.descripcion||'';
+    document.getElementById('med-precio').value = m.precio;
+    document.getElementById('med-stock').value  = m.stock;
+    document.getElementById('med-cat').value    = m.categoria||'';
+    abrirModal(id);
+  }
+
+  async function guardarMedicamento() {
+    const id = document.getElementById('med-id').value;
+    const payload = {
+      nombre:      document.getElementById('med-nombre').value.trim(),
+      descripcion: document.getElementById('med-desc').value.trim(),
+      precio:      parseFloat(document.getElementById('med-precio').value)||0,
+      stock:       parseInt(document.getElementById('med-stock').value)||0,
+      categoria:   document.getElementById('med-cat').value.trim(),
+    };
+    if (!payload.nombre) { toast('El nombre es obligatorio.','#b83232'); return; }
+
+    try {
+      const r = await fetch(
+        id ? `${API}/medicamentos/${id}` : `${API}/medicamentos`,
+        { method: id?'PUT':'POST', headers:{'Content-Type':'application/json','x-session-token':sessionToken}, body:JSON.stringify(payload) }
+      );
+      const d = await r.json();
+      if (!r.ok) { toast('❌ '+(d.error||'Error'),'#b83232'); return; }
+      cerrarModal('modal-med');
+      toast(id?'✔ Actualizado.':'✔ Medicamento creado.','#155e34');
+      cargarCategorias();
+      cargarMedicamentos();
+    } catch { toast('Error de conexión.','#b83232'); }
+  }
+
+  async function eliminarMedicamento(id) {
+    if (!confirm('¿Eliminar este medicamento? Esta acción no se puede deshacer.')) return;
+    try {
+      const r = await fetch(`${API}/medicamentos/${id}`, {method:'DELETE',headers:{'x-session-token':sessionToken}});
+      const d = await r.json();
+      if (!r.ok) { toast('❌ '+(d.error||'Error'),'#b83232'); return; }
+      toast('✔ Medicamento eliminado.','#155e34');
+      cargarMedicamentos();
+    } catch { toast('Error de conexión.','#b83232'); }
+  }
+
+  // ── Helpers ──────────────────────────────────────────────
+  function cerrarModal(id) { document.getElementById(id).classList.add('hidden'); }
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function toast(msg, color='#155e34') {
+    const t = document.getElementById('toast');
+    t.innerHTML=msg; t.style.background=color;
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),3400);
+  }
+  document.getElementById('modal-med').addEventListener('click', e=>{
+    if(e.target.id==='modal-med') cerrarModal('modal-med');
+  });
+</script>
+</body>
+</html>

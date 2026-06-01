@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  db:
+    image: mariadb:10.11
+    container_name: balmoral_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass123
+      MYSQL_DATABASE: balmoral_inventario
+      MYSQL_USER: balmoral_user
+      MYSQL_PASSWORD: balmoral_pass
+    volumes:
+      - ./database/esquema.sql:/docker-entrypoint-initdb.d/esquema.sql
+      - db_data:/var/lib/mysql
+    networks:
+      - balmoral_net
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: balmoral_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: db
+      PMA_USER: balmoral_user
+      PMA_PASSWORD: balmoral_pass
+    ports:
+      - "8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - balmoral_net
+
+  backend:
+    build: ./backend
+    container_name: balmoral_backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: balmoral_inventario
+      DB_USER: balmoral_user
+      DB_PASSWORD: balmoral_pass
+      PORT: 3000
+      TOTP_ISSUER: "Drogueria Balmoral"
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - balmoral_net
+
+  frontend:
+    image: nginx:alpine
+    container_name: balmoral_frontend
+    restart: unless-stopped
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - balmoral_net
+
+volumes:
+  db_data:
+
+networks:
+  balmoral_net:
+    driver: bridge
